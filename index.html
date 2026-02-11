@@ -1,0 +1,306 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>For Bhumii | Hug Protocol</title>
+    <link href="https://fonts.googleapis.com/css2?family=Dancing+Script:wght@700&family=Outfit:wght@300;400;600;900&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+    <style>
+        :root {
+            --rose: #ff4d6d;
+            --pink: #ffb3c1;
+            --bg: #fff0f3;
+            --glass: rgba(255, 255, 255, 0.9);
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+
+        body {
+            background: linear-gradient(45deg, var(--bg), #ffe5ec, var(--bg));
+            background-size: 400% 400%;
+            animation: bgMove 15s ease infinite;
+            font-family: 'Outfit', sans-serif;
+            overflow: hidden; 
+            height: 100vh;
+            width: 100vw;
+            display: flex; 
+            justify-content: center; 
+            align-items: center;
+        }
+
+        @keyframes bgMove { 0%, 100% { background-position: 0% 50%; } 50% { background-position: 100% 50%; } }
+
+        .page {
+            display: none; 
+            flex-direction: column; 
+            align-items: center; 
+            justify-content: center;
+            opacity: 0; 
+            transform: scale(0.95); 
+            transition: all 0.6s cubic-bezier(0.23, 1, 0.32, 1);
+            width: 100%; 
+            max-width: 420px; 
+            padding: 20px; 
+            text-align: center;
+            z-index: 5;
+        }
+        .page.show { display: flex; opacity: 1; transform: scale(1); }
+
+        .card {
+            background: var(--glass); 
+            backdrop-filter: blur(15px);
+            border: 2px solid white; 
+            border-radius: 35px;
+            box-shadow: 0 15px 35px rgba(255, 77, 109, 0.2);
+            padding: 40px 30px; 
+            width: 100%; 
+            min-height: 420px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            position: relative;
+        }
+
+        .flip-container {
+            perspective: 1000px;
+            width: 100%;
+            height: 450px;
+        }
+        
+        .card-inner {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            transition: transform 0.8s cubic-bezier(0.4, 0, 0.2, 1);
+            transform-style: preserve-3d;
+        }
+
+        .card-inner.flipped { transform: rotateY(180deg); }
+
+        .card-front, .card-back {
+            position: absolute;
+            top: 0; left: 0;
+            width: 100%; height: 100%;
+            backface-visibility: hidden;
+            border-radius: 35px;
+        }
+
+        .card-back {
+            transform: rotateY(180deg);
+            background: var(--glass);
+            border: 2px solid white;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            padding: 30px;
+        }
+
+        .gif-container {
+            width: 100%;
+            height: 220px;
+            margin-bottom: 20px;
+            border-radius: 20px;
+            overflow: hidden;
+            border: 1px solid var(--pink);
+        }
+
+        .gif-container img {
+            width: 100%; height: 100%; object-fit: cover;
+        }
+
+        .btn {
+            border: none; border-radius: 50px; font-weight: bold; cursor: pointer;
+            transition: all 0.3s; display: inline-block; padding: 16px 40px;
+            font-size: 1rem;
+        }
+        .btn-main { background: var(--rose); color: white; box-shadow: 0 8px 15px rgba(255, 77, 109, 0.3); margin-top: 15px; }
+        .btn-sub { background: white; border: 2px solid var(--rose); color: var(--rose); }
+
+        .input-name {
+            width: 85%; border: none; border-bottom: 2px solid var(--pink);
+            background: transparent; outline: none; text-align: center;
+            font-size: 22px; color: var(--rose); font-weight: 600; margin: 25px 0 10px 0;
+        }
+
+        .loader-box { width: 100%; height: 8px; background: rgba(255, 77, 109, 0.1); border-radius: 10px; margin-top: 24px; overflow: hidden; }
+        .loader-bar { height: 100%; width: 0%; background: var(--rose); }
+
+        .flipper-container { width: 100%; margin: 25px 0; }
+        input[type=range] { width: 100%; cursor: pointer; accent-color: var(--rose); }
+
+        .petal { position: fixed; top: -50px; pointer-events: none; z-index: 10; animation: fall linear forwards; }
+        @keyframes fall { to { transform: translateY(110vh) rotate(360deg); } }
+
+        .cursive { font-family: 'Dancing Script', cursive; font-size: 2.5rem; color: var(--rose); }
+        .emoji { font-size: 3.5rem; margin-bottom: 10px; }
+    </style>
+</head>
+<body>
+
+    <audio id="bg-music" loop><source src="bgm.mp3" type="audio/mpeg"></audio>
+
+    <div id="p-entry" class="page show">
+        <div class="card">
+            <div class="emoji">🔒</div>
+            <h2 class="cursive">Hug Protocol</h2>
+            <p>Enter Secret Password</p>
+            <input type="password" id="pass-in" class="input-name" placeholder="••••••" onfocus="startMusic()">
+            <p id="err-msg" style="color: var(--rose); font-size: 14px; opacity: 0; margin-bottom: 10px;">Wrong Password! 💔</p>
+            <button class="btn btn-main" onclick="checkAuth()">Decrypt Access</button>
+        </div>
+    </div>
+
+    <div id="p-meter" class="page">
+        <div class="card">
+            <img src="https://cdn-icons-png.flaticon.com/512/2610/2610531.png" style="width: 100px; margin-bottom: 20px;">
+            <h3>Welcome, <span id="user-nm"></span>!</h3>
+            <p>Adjust Hug Intensity Level:</p>
+            <div class="flipper-container">
+                <input type="range" id="meter" min="1" max="100" value="50" oninput="updateMeter(this.value)">
+                <div id="meterVal" style="font-weight: 900; color: var(--rose); margin-top: 15px;">Warm & Cozy (50%)</div>
+            </div>
+            <button class="btn btn-main" onclick="setPage('p-choice')">Lock Intensity</button>
+        </div>
+    </div>
+
+    <div id="p-choice" class="page">
+        <div class="card" id="game-card">
+            <div class="emoji">🫂</div>
+            <h3>Critical Question!</h3>
+            <p>Will you give me a hug right now?</p>
+            <div id="hint" style="color: var(--rose); height: 30px; margin: 10px 0;"></div>
+            <div style="display: flex; gap: 16px; justify-content: center; width: 100%; margin-top: 20px;">
+                <button id="yes-btn" class="btn btn-main" onclick="goFinal()">YES! ❤️</button>
+                <button id="no-btn" class="btn btn-sub" onmouseover="moveNo()">No</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="p-load" class="page">
+        <div class="card">
+            <h2 class="cursive">Sending Virtual Hug...</h2>
+            <div class="loader-box"><div id="load-bar" class="loader-bar"></div></div>
+            <p id="load-msg" style="margin-top: 20px;">Synchronizing heartbeats...</p>
+        </div>
+    </div>
+
+    <div id="p-end" class="page">
+        <div class="flip-container">
+            <div class="card-inner" id="final-card-inner">
+                <div class="card card-front">
+                    <h1 class="cursive">Happy Hug Day, <br><span id="final-nm"></span>!</h1>
+                    <p style="margin: 20px 0;">"Ek hug sirf gale lagna nahi hota...<br>uske piche bhout feelings hoti hai"</p>
+                    <div style="background: white; padding: 15px; border-radius: 20px; border: 2px dashed var(--pink);">
+                        <p><strong>System Note:</strong> Virtual Hug successfully delivered. ❤️</p>
+                    </div>
+                    <button class="btn btn-main" onclick="spawnHearts()">Squeeze Me Again! 🫂</button>
+                </div>
+                <div class="card-back">
+                    <div class="gif-container">
+                        <img src="img1.jpeg" alt="Hug GIF">
+                    </div>
+                    <h3 class="cursive">You're the Best!</h3>
+                    <button class="btn btn-sub" style="margin-top: 15px;" onclick="document.getElementById('final-card-inner').classList.remove('flipped')">Back</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const secret = "harsh"; 
+        const actualName = "Bhumii ❤️";
+        let musicStarted = false;
+
+        function startMusic() {
+            if (!musicStarted) {
+                const music = document.getElementById('bg-music');
+                music.play().catch(e => console.log("Audio play blocked until interaction"));
+                musicStarted = true;
+            }
+        }
+
+        function setPage(id) {
+            document.querySelectorAll('.page').forEach(p => p.classList.remove('show'));
+            setTimeout(() => {
+                const target = document.getElementById(id);
+                target.classList.add('show');
+                if (id === 'p-load') runLoader();
+                if (id === 'p-end') win();
+            }, 100);
+        }
+
+        function checkAuth() {
+            const val = document.getElementById('pass-in').value.trim().toLowerCase();
+            if (val === secret) {
+                startMusic(); // Backup trigger
+                document.getElementById('user-nm').innerText = actualName;
+                document.getElementById('final-nm').innerText = actualName;
+                setPage('p-meter');
+            } else {
+                const err = document.getElementById('err-msg');
+                err.style.opacity = "1";
+                setTimeout(() => err.style.opacity = "0", 2000);
+            }
+        }
+
+        function updateMeter(val) {
+            const label = document.getElementById('meterVal');
+            if(val < 30) label.innerText = "Side Hug (Polite)";
+            else if(val < 70) label.innerText = "Warm & Cozy ("+val+"%)";
+            else label.innerText = "Bear Hug (Infinite Intensity!)";
+        }
+
+        function moveNo() {
+            const no = document.getElementById('no-btn');
+            no.style.position = 'absolute';
+            no.style.left = Math.random() * 200 + 'px';
+            no.style.top = Math.random() * 200 + 'px';
+        }
+
+        function goFinal() { setPage('p-load'); }
+
+        function runLoader() {
+            let p = 0;
+            const bar = document.getElementById('load-bar');
+            const interval = setInterval(() => {
+                p += 1;
+                bar.style.width = p + "%";
+                if(p === 100) { clearInterval(interval); setPage('p-end'); }
+            }, 30);
+        }
+
+        function win() {
+            const run = setInterval(() => {
+                confetti({ particleCount: 20, spread: 70, origin: { y: 0.6 }, colors: ['#ff4d6d', '#ffffff'] });
+            }, 300);
+            setTimeout(() => clearInterval(run), 4000);
+        }
+
+        function spawnHearts() {
+            document.getElementById('final-card-inner').classList.add('flipped');
+            for(let i=0; i<30; i++) {
+                const h = document.createElement('div');
+                h.className = 'petal';
+                h.innerText = '❤️';
+                h.style.left = Math.random() * 100 + "vw";
+                h.style.animationDuration = (Math.random() * 3 + 2) + "s";
+                document.body.appendChild(h);
+                setTimeout(() => h.remove(), 5000);
+            }
+        }
+
+        setInterval(() => {
+            const p = document.createElement('div');
+            p.className = 'petal';
+            p.innerText = '🌸';
+            p.style.left = Math.random() * 100 + 'vw';
+            p.style.animationDuration = (Math.random() * 3 + 4) + 's';
+            document.body.appendChild(p);
+            setTimeout(() => p.remove(), 7000);
+        }, 800);
+    </script>
+</body>
+</html>
